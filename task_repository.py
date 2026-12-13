@@ -28,14 +28,15 @@ def initialize_database():
             "SELECT COUNT(*) AS count FROM tasks"
         ).fetchone()["count"]
         if task_count == 0:
-            connection.executemany(
-                "INSERT INTO tasks (title, done) VALUES (%s, %s)",
-                [
-                    ("Learn PostgreSQL", False),
-                    ("Containerize the API", False),
-                    ("Verify database persistence", False),
-                ],
-            )
+            with connection.cursor() as cursor:
+                cursor.executemany(
+                    "INSERT INTO tasks (title, done) VALUES (%s, %s)",
+                    [
+                        ("Learn PostgreSQL", False),
+                        ("Containerize the API", False),
+                        ("Verify database persistence", False),
+                    ],
+                )
 
 
 def list_tasks():

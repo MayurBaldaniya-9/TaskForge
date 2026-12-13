@@ -8,6 +8,9 @@ class TaskRepositoryTests(unittest.TestCase):
     def setUp(self):
         self.connection = MagicMock()
         self.connection.__enter__.return_value = self.connection
+        self.cursor_context = MagicMock()
+        self.cursor_context.__enter__.return_value = self.cursor_context
+        self.connection.cursor.return_value = self.cursor_context
         self.cursor = MagicMock()
         self.connection.execute.return_value = self.cursor
 
@@ -17,15 +20,17 @@ class TaskRepositoryTests(unittest.TestCase):
             task_repository.initialize_database()
 
         self.assertEqual(self.connection.execute.call_count, 3)
-        self.assertEqual(self.connection.executemany.call_count, 1)
-        self.assertEqual(len(self.connection.executemany.call_args.args[1]), 3)
+        self.assertEqual(self.cursor_context.executemany.call_count, 1)
+        self.assertEqual(
+            len(self.cursor_context.executemany.call_args.args[1]), 3
+        )
 
     def test_initialization_does_not_duplicate_existing_rows(self):
         self.cursor.fetchone.return_value = {"count": 3}
         with patch.object(task_repository, "_connect", return_value=self.connection):
             task_repository.initialize_database()
 
-        self.connection.executemany.assert_not_called()
+        self.cursor_context.executemany.assert_not_called()
 
     def test_get_task_binds_id_as_a_query_parameter(self):
         row = {"id": 7, "title": "Parameterized", "done": False}

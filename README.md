@@ -66,4 +66,6 @@ python -m unittest discover -s tests -v
 
 ## Database screenshot
 
-For the submission screenshot, run the `psql` commands above and capture the `tasks` table and rows. Save the image as `docs/postgres-tasks.png` and add it here once captured. Docker is not installed in the current development environment, so a live database screenshot and the full Compose persistence checkpoint still need to be captured after Docker is available.
+The Compose stack was verified locally: `GET /tasks` returned `200`, invalid task input returned `400`, unknown IDs returned `404`, and delete returned an empty `204`. A created and updated task remained in both the API and Postgres after `docker compose down` followed by `docker compose up -d`.
+
+For the submission screenshot, run the `psql` commands above and capture the `tasks` table and rows. Save the image as `docs/postgres-tasks.png` and add it here once captured.
