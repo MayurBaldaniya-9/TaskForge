@@ -5,7 +5,7 @@ import sqlite3
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
-from task_repository import initialize_database as initialize_postgres_database
+import task_repository
 
 
 DB_PATH = Path(__file__).with_name("tasks.db")
@@ -40,7 +40,7 @@ def initialize_database():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    initialize_postgres_database()
+    task_repository.initialize_database()
     initialize_database()
     yield
 
@@ -64,25 +64,15 @@ def read_root():
 
 @app.get("/tasks")
 def list_tasks():
-    with closing(sqlite3.connect(DB_PATH)) as connection, connection:
-        connection.row_factory = sqlite3.Row
-        rows = connection.execute("SELECT * FROM tasks").fetchall()
-    return [
-        {"id": row["id"], "title": row["title"], "done": bool(row["done"])}
-        for row in rows
-    ]
+    return task_repository.list_tasks()
 
 
 @app.get("/tasks/{task_id}")
 def get_task(task_id: int):
-    with closing(sqlite3.connect(DB_PATH)) as connection, connection:
-        connection.row_factory = sqlite3.Row
-        row = connection.execute(
-            "SELECT * FROM tasks WHERE id = ?", (task_id,)
-        ).fetchone()
+    row = task_repository.get_task(task_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Task not found")
-    return {"id": row["id"], "title": row["title"], "done": bool(row["done"])}
+    return row
 
 
 async def parse_task_body(

@@ -20,9 +20,27 @@ class TaskApiTests(unittest.TestCase):
         database_patcher.start()
         self.addCleanup(database_patcher.stop)
 
-        postgres_patcher = patch.object(main, "initialize_postgres_database")
+        postgres_patcher = patch.object(
+            main.task_repository, "initialize_database"
+        )
         postgres_patcher.start()
         self.addCleanup(postgres_patcher.stop)
+
+        list_patcher = patch.object(
+            main.task_repository,
+            "list_tasks",
+            side_effect=self._read_legacy_tasks,
+        )
+        list_patcher.start()
+        self.addCleanup(list_patcher.stop)
+
+        get_patcher = patch.object(
+            main.task_repository,
+            "get_task",
+            side_effect=self._read_legacy_task,
+        )
+        get_patcher.start()
+        self.addCleanup(get_patcher.stop)
 
         self.client = TestClient(main.app)
         self.client.__enter__()
@@ -30,6 +48,21 @@ class TaskApiTests(unittest.TestCase):
 
     def _close_client(self):
         self.client.__exit__(None, None, None)
+
+    def _read_legacy_tasks(self):
+        with closing(sqlite3.connect(main.DB_PATH)) as connection, connection:
+            connection.row_factory = sqlite3.Row
+            rows = connection.execute("SELECT * FROM tasks").fetchall()
+        return [
+            {"id": row["id"], "title": row["title"], "done": bool(row["done"])}
+            for row in rows
+        ]
+
+    def _read_legacy_task(self, task_id):
+        return next(
+            (task for task in self._read_legacy_tasks() if task["id"] == task_id),
+            None,
+        )
 
     def _restart_client(self):
         self.client.__exit__(None, None, None)

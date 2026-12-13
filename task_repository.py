@@ -3,6 +3,7 @@ from pathlib import Path
 
 import psycopg
 from dotenv import load_dotenv
+from psycopg.rows import dict_row
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -15,7 +16,7 @@ def _connect():
         raise RuntimeError(
             "DATABASE_URL is not set. Copy .env.example to .env and configure it."
         )
-    return psycopg.connect(database_url)
+    return psycopg.connect(database_url, row_factory=dict_row)
 
 
 def initialize_database():
@@ -24,8 +25,8 @@ def initialize_database():
         connection.execute(schema)
         connection.execute("LOCK TABLE tasks IN EXCLUSIVE MODE")
         task_count = connection.execute(
-            "SELECT COUNT(*) FROM tasks"
-        ).fetchone()[0]
+            "SELECT COUNT(*) AS count FROM tasks"
+        ).fetchone()["count"]
         if task_count == 0:
             connection.executemany(
                 "INSERT INTO tasks (title, done) VALUES (%s, %s)",
@@ -35,3 +36,18 @@ def initialize_database():
                     ("Verify database persistence", False),
                 ],
             )
+
+
+def list_tasks():
+    with _connect() as connection:
+        return connection.execute(
+            "SELECT id, title, done FROM tasks ORDER BY id"
+        ).fetchall()
+
+
+def get_task(task_id: int):
+    with _connect() as connection:
+        return connection.execute(
+            "SELECT id, title, done FROM tasks WHERE id = %s",
+            (task_id,),
+        ).fetchone()
