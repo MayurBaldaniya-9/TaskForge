@@ -1,6 +1,4 @@
-from contextlib import asynccontextmanager, closing
-from pathlib import Path
-import sqlite3
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
@@ -8,40 +6,9 @@ from fastapi.responses import JSONResponse, Response
 import task_repository
 
 
-DB_PATH = Path(__file__).with_name("tasks.db")
-
-
-def initialize_database():
-    with closing(sqlite3.connect(DB_PATH)) as connection, connection:
-        connection.execute("BEGIN IMMEDIATE")
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS tasks (
-                id INTEGER PRIMARY KEY,
-                title TEXT NOT NULL,
-                done INTEGER NOT NULL DEFAULT 0
-            )
-            """
-        )
-
-        task_count = connection.execute(
-            "SELECT COUNT(*) FROM tasks"
-        ).fetchone()[0]
-        if task_count == 0:
-            connection.executemany(
-                "INSERT INTO tasks (title, done) VALUES (?, ?)",
-                [
-                    ("Learn SQLite", 0),
-                    ("Build a CRUD API", 0),
-                    ("Write database tests", 0),
-                ],
-            )
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     task_repository.initialize_database()
-    initialize_database()
     yield
 
 
@@ -102,40 +69,20 @@ async def parse_task_body(
 @app.post("/tasks", status_code=201)
 async def create_task(request: Request):
     title, done = await parse_task_body(request)
-    with closing(sqlite3.connect(DB_PATH)) as connection, connection:
-        cursor = connection.execute(
-            "INSERT INTO tasks (title, done) VALUES (?, ?)",
-            (title, int(done)),
-        )
-        task_id = cursor.lastrowid
-        connection.row_factory = sqlite3.Row
-        row = connection.execute(
-            "SELECT * FROM tasks WHERE id = ?", (task_id,)
-        ).fetchone()
-    return {"id": row["id"], "title": row["title"], "done": bool(row["done"])}
+    return task_repository.create_task(title, done)
 
 
 @app.put("/tasks/{task_id}")
 async def update_task(task_id: int, request: Request):
     title, done = await parse_task_body(request, include_done=True)
-    with closing(sqlite3.connect(DB_PATH)) as connection, connection:
-        cursor = connection.execute(
-            "UPDATE tasks SET title = ?, done = ? WHERE id = ?",
-            (title, int(done), task_id),
-        )
-        if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Task not found")
-        connection.row_factory = sqlite3.Row
-        row = connection.execute(
-            "SELECT * FROM tasks WHERE id = ?", (task_id,)
-        ).fetchone()
-    return {"id": row["id"], "title": row["title"], "done": bool(row["done"])}
+    row = task_repository.update_task(task_id, title, done)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return row
 
 
 @app.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: int):
-    with closing(sqlite3.connect(DB_PATH)) as connection, connection:
-        cursor = connection.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
-        if cursor.rowcount == 0:
-            raise HTTPException(status_code=404, detail="Task not found")
+    if not task_repository.delete_task(task_id):
+        raise HTTPException(status_code=404, detail="Task not found")
     return Response(status_code=204)

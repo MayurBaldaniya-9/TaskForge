@@ -51,3 +51,37 @@ def get_task(task_id: int):
             "SELECT id, title, done FROM tasks WHERE id = %s",
             (task_id,),
         ).fetchone()
+
+
+def create_task(title: str, done: bool):
+    with _connect() as connection:
+        return connection.execute(
+            """
+            INSERT INTO tasks (title, done)
+            VALUES (%s, %s)
+            RETURNING id, title, done
+            """,
+            (title, done),
+        ).fetchone()
+
+
+def update_task(task_id: int, title: str, done: bool):
+    with _connect() as connection:
+        return connection.execute(
+            """
+            UPDATE tasks
+            SET title = %s, done = %s
+            WHERE id = %s
+            RETURNING id, title, done
+            """,
+            (title, done, task_id),
+        ).fetchone()
+
+
+def delete_task(task_id: int) -> bool:
+    with _connect() as connection:
+        deleted = connection.execute(
+            "DELETE FROM tasks WHERE id = %s RETURNING id",
+            (task_id,),
+        ).fetchone()
+    return deleted is not None
