@@ -1,0 +1,37 @@
+import os
+from pathlib import Path
+
+import psycopg
+from dotenv import load_dotenv
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+load_dotenv(PROJECT_ROOT / ".env")
+
+
+def _connect():
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError(
+            "DATABASE_URL is not set. Copy .env.example to .env and configure it."
+        )
+    return psycopg.connect(database_url)
+
+
+def initialize_database():
+    schema = (PROJECT_ROOT / "schema.sql").read_text(encoding="utf-8")
+    with _connect() as connection:
+        connection.execute(schema)
+        connection.execute("LOCK TABLE tasks IN EXCLUSIVE MODE")
+        task_count = connection.execute(
+            "SELECT COUNT(*) FROM tasks"
+        ).fetchone()[0]
+        if task_count == 0:
+            connection.executemany(
+                "INSERT INTO tasks (title, done) VALUES (%s, %s)",
+                [
+                    ("Learn PostgreSQL", False),
+                    ("Containerize the API", False),
+                    ("Verify database persistence", False),
+                ],
+            )

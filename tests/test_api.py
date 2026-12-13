@@ -20,6 +20,10 @@ class TaskApiTests(unittest.TestCase):
         database_patcher.start()
         self.addCleanup(database_patcher.stop)
 
+        postgres_patcher = patch.object(main, "initialize_postgres_database")
+        postgres_patcher.start()
+        self.addCleanup(postgres_patcher.stop)
+
         self.client = TestClient(main.app)
         self.client.__enter__()
         self.addCleanup(self._close_client)

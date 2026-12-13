@@ -5,6 +5,8 @@ import sqlite3
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
+from task_repository import initialize_database as initialize_postgres_database
+
 
 DB_PATH = Path(__file__).with_name("tasks.db")
 
@@ -38,6 +40,7 @@ def initialize_database():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    initialize_postgres_database()
     initialize_database()
     yield
 
