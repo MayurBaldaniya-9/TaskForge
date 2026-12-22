@@ -6,3 +6,4 @@ __pycache__/
 .ruff_cache/
 tasks.db
 postgres_data/
+logs/quarantine.jsonl
