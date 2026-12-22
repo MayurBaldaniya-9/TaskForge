@@ -5,6 +5,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from pathlib import Path
 
+from llm_service import PROMPT_VERSION
 
 API_URL = os.getenv("TRIAGE_API_URL", "http://localhost:8000/triage")
 CASES_PATH = Path(__file__).parent / "cases.json"
@@ -43,7 +44,10 @@ def main() -> int:
                 }
             )
 
-    print(f"Prompt v1: {passed}/{len(cases)} ({passed / len(cases):.0%})")
+    print(
+        f"Prompt {PROMPT_VERSION}: "
+        f"{passed}/{len(cases)} ({passed / len(cases):.0%})"
+    )
     print("Failures: " + json.dumps(failures, ensure_ascii=False))
     return 0 if not failures else 1
 

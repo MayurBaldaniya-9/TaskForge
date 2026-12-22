@@ -63,7 +63,7 @@ class LLMServiceTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result.category, "billing")
         record = json.loads(logs.output[0].split("INFO:llm.calls:", 1)[1])
-        self.assertEqual(record["prompt_version"], "v1")
+        self.assertEqual(record["prompt_version"], "v2")
         self.assertEqual(record["input_tokens"], 100)
         self.assertEqual(record["output_tokens"], 20)
         self.assertEqual(record["estimated_cost_usd"], 0.00026)
@@ -111,7 +111,7 @@ class LLMServiceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(complete.await_count, 2)
             record = json.loads(quarantine.read_text(encoding="utf-8").strip())
             self.assertEqual(record["input"], "Please help")
-            self.assertEqual(record["prompt_version"], "v1")
+            self.assertEqual(record["prompt_version"], "v2")
             self.assertEqual(record["raw_output"], '{"category":"other"}')
 
     async def test_rate_limit_retries_and_honors_retry_after(self):

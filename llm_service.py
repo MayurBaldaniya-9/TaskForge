@@ -24,13 +24,19 @@ import llm_provider
 
 load_dotenv()
 
-PROMPT_VERSION = "v1"
-PROMPT_PATH = Path(__file__).parent / "prompts" / "triage-v1.md"
+PROMPT_VERSION = "v2"
+PROMPT_PATH = Path(__file__).parent / "prompts" / "triage-v2.md"
 QUARANTINE_PATH = Path(__file__).parent / "logs" / "quarantine.jsonl"
 MODEL_CALL_TIMEOUT_SECONDS = 10.0
 REQUEST_TIMEOUT_SECONDS = 58.0
 MAX_PROVIDER_ATTEMPTS = 4
 logger = logging.getLogger("llm.calls")
+logger.setLevel(logging.INFO)
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+    logger.propagate = False
 
 
 class TriageInput(BaseModel):
